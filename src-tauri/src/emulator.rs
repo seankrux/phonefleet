@@ -9,13 +9,29 @@ use std::{
     sync::Mutex,
     time::Duration,
 };
-use wait_timeout::ChildExt;
 
 #[derive(Default)]
 pub struct EmulatorStore {
     pub processes: Mutex<HashMap<String, Child>>,
     pub operations: Mutex<()>,
 }
+
+pub(crate) fn wait_for_child(
+    child: &mut Child,
+    timeout: Duration,
+) -> Res<Option<std::process::ExitStatus>> {
+    let start = std::time::Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().map_err(error)? {
+            return Ok(Some(status));
+        }
+        if start.elapsed() >= timeout {
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 pub fn adb(sdk: &std::path::Path, args: &[&str], secs: u64) -> Res<Vec<u8>> {
     use std::io::Read;
     let mut child = sdk::new_command(sdk::get_adb_path(sdk))
@@ -33,13 +49,10 @@ pub fn adb(sdk: &std::path::Path, args: &[&str], secs: u64) -> Res<Vec<u8>> {
     }
     let out = drain(child.stdout.take().unwrap());
     let stderr = drain(child.stderr.take().unwrap());
-    let Some(status) = child
-        .wait_timeout(Duration::from_secs(secs))
-        .map_err(error)?
-    else {
+    let Some(status) = wait_for_child(&mut child, Duration::from_secs(secs))? else {
         let _ = child.kill();
         let _ = child.wait();
-        return Err("ADB timeout".into());
+        return Err(format!("ADB timeout: {}", args.join(" ")));
     };
     let bytes = out.join().map_err(|_| "ADB output")??;
     let err = stderr.join().map_err(|_| "ADB error")??;
@@ -119,10 +132,7 @@ impl EmulatorStore {
             return Err("Cannot verify device ownership".into());
         }
         if let Some(child) = children.get_mut(&d.id) {
-            child
-                .wait_timeout(Duration::from_secs(20))
-                .map_err(error)?
-                .ok_or("Still stopping")?;
+            wait_for_child(child, Duration::from_secs(20))?.ok_or("Still stopping")?;
             children.remove(&d.id);
         }
         for _ in 0..50 {

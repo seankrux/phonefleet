@@ -98,7 +98,6 @@ pub fn stop_recording(
     let remote_path = format!("/data/local/tmp/enm_recording_{}.mp4", device_id);
 
     use crate::device::error;
-    use wait_timeout::ChildExt;
     let adb = sdk::get_adb_path(sdk_path);
     let mut handles = store.children.lock().map_err(error)?;
     let child = handles.get_mut(device_id).ok_or("No recording")?;
@@ -138,9 +137,7 @@ pub fn stop_recording(
                 String::from_utf8_lossy(&signal.stderr)
             ));
         }
-        child
-            .wait_timeout(std::time::Duration::from_secs(45))
-            .map_err(error)?
+        crate::emulator::wait_for_child(child, std::time::Duration::from_secs(45))?
             .ok_or("Recorder is still saving. Retry Stop to collect the video.")?;
     }
     // Give the device a moment to flush the mp4 file.

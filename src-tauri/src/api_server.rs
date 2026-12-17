@@ -146,6 +146,36 @@ async fn put_preferences(
         Err(e) => err(&e),
     }
 }
+
+async fn patch_preferences(
+    state: web::Data<AppState>,
+    path: web::Path<String>,
+    body: web::Json<Value>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    if state.device_store.get(&id).is_none() {
+        return not_found("Device not found");
+    }
+    let patch = body.into_inner();
+    let Some(patch) = patch.as_object() else {
+        return err("Preferences must be a JSON object");
+    };
+    let mut merged = match state.device_store.preferences(&id, None) {
+        Ok(Value::Object(current)) => current,
+        Ok(_) => serde_json::Map::new(),
+        Err(e) => return err(&e),
+    };
+    for (key, value) in patch {
+        merged.insert(key.clone(), value.clone());
+    }
+    match state
+        .device_store
+        .preferences(&id, Some(Value::Object(merged)))
+    {
+        Ok(prefs) => ok_json(prefs),
+        Err(e) => err(&e),
+    }
+}
 async fn create_device(state: web::Data<AppState>, body: web::Json<Value>) -> HttpResponse {
     dispatch(state, "create", String::new(), body.into_inner()).await
 }
@@ -253,7 +283,7 @@ pub(crate) fn input_command(body: &InputRequest) -> Result<String, String> {
                 && !url.chars().any(char::is_whitespace) =>
         {
             Ok(format!(
-                "am start -a android.intent.action.VIEW -d {}",
+                "am start -a android.intent.action.VIEW -d {} >/dev/null 2>&1",
                 shell_quote(url)
             ))
         }
@@ -280,7 +310,7 @@ async fn device_input(
         Ok(cmd) => cmd,
         Err(e) => return err(&e),
     };
-    match adb_bridge::shell(&sdk_path, &serial, &cmd) {
+    match adb_bridge::shell_with_timeout(&sdk_path, &serial, &cmd, 10) {
         Ok(output) => ok_json(serde_json::json!({ "output": output })),
         Err(e) => err(&e),
     }
@@ -609,7 +639,7 @@ pub(crate) fn configure_routes(cfg: &mut web::ServiceConfig) {
                 web::resource("/devices/{id}/preferences")
                     .route(web::get().to(get_preferences))
                     .route(web::put().to(put_preferences))
-                    .route(web::patch().to(put_preferences)),
+                    .route(web::patch().to(patch_preferences)),
             )
             .route("/profiles", web::get().to(list_profiles)),
     );

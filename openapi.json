@@ -886,7 +886,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Replace the complete preferences object for this device."
       },
       "patch": {
         "summary": "PATCH /devices/{id}/preferences",
@@ -925,7 +926,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Merge the supplied top-level keys into the existing preferences object; omitted keys are preserved."
       }
     },
     "/devices/{id}/input": {
@@ -1062,7 +1064,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Execute a validated high-level input action. open_url redirects device-side output so activity launch does not hold the ADB shell open."
       }
     }
   }

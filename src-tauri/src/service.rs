@@ -42,7 +42,11 @@ impl AppState {
     }
     pub fn execute(&self, op: &str, id: &str, v: V) -> Res<V> {
         let ticket = lib::CANCEL.load(Ordering::Relaxed);
-        let _guard = self.emulator_store.operations.lock().map_err(error)?;
+        let _guard = if op == "edit" {
+            None
+        } else {
+            Some(self.emulator_store.operations.lock().map_err(error)?)
+        };
         lib::check(ticket)?;
         lib::PROGRESS.store(0, Ordering::Relaxed);
         let result = self.perform(op, id, v, ticket);
@@ -318,9 +322,6 @@ impl AppState {
             }
         }
         for dev in s.list()? {
-            let Ok(_guard) = self.emulator_store.operations.try_lock() else {
-                break;
-            };
             let mut d = self.device(&dev.id)?;
             let old = d.status.clone();
             let port = d.port;

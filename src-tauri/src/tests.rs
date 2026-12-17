@@ -330,6 +330,12 @@ async fn rest_contract() {
     let prefs = test::TestRequest::get().uri("/api/devices/alpha/preferences");
     let prefs: Value = test::call_and_read_body_json(&app, auth(prefs)).await;
     assert_eq!(prefs["account_notes"], "Bitwarden label");
+    let patch = test::TestRequest::patch()
+        .uri("/api/devices/alpha/preferences")
+        .set_json(json!({"group":"primary"}));
+    let prefs: Value = test::call_and_read_body_json(&app, auth(patch)).await;
+    assert_eq!(prefs["account"], "gmail-01");
+    assert_eq!(prefs["group"], "primary");
     let create = test::TestRequest::post()
         .uri("/api/devices")
         .set_json(json!({"name":"Alpha"}));
@@ -368,6 +374,13 @@ fn structured_input_commands_are_sanitized() {
         url: "javascript:alert(1)".into()
     })
     .is_err());
+    assert_eq!(
+        input_command(&InputRequest::OpenUrl {
+            url: "https://example.com".into()
+        })
+        .unwrap(),
+        "am start -a android.intent.action.VIEW -d 'https://example.com' >/dev/null 2>&1"
+    );
 }
 
 #[cfg(unix)]

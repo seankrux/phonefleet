@@ -321,11 +321,8 @@ pub fn install_system_image(
         buf
     });
 
-    use wait_timeout::ChildExt;
     let start = std::time::Instant::now();
-    while child
-        .wait_timeout(std::time::Duration::from_millis(250))
-        .map_err(crate::device::error)?
+    while crate::emulator::wait_for_child(&mut child, std::time::Duration::from_millis(250))?
         .is_none()
     {
         if crate::library::check(ticket).is_err() || start.elapsed().as_secs() > 3600 {

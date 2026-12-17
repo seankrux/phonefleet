@@ -56,7 +56,7 @@ curl.exe -H "x-api-token: $env:PHONEFLEET_TOKEN" `
   http://127.0.0.1:8080/api/devices/atlas_vm/screenshot -o atlas.png
 ```
 
-The full contract is served at `/api/openapi.json` and checked into `openapi.json`. A raw `POST /devices/{id}/adb` endpoint remains available for operations not covered by structured actions.
+The full contract is served at `/api/openapi.json` and checked into `openapi.json`. `PUT` preferences replaces the whole object; `PATCH` merges top-level keys. A raw `POST /devices/{id}/adb` endpoint remains available for operations not covered by structured actions.
 
 For cloud-hosted agents, keep the API private and reach it through an authenticated private network or tunnel such as Tailscale. Do not expose ADB or the PhoneFleet API directly to the public internet.
 

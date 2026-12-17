@@ -3,7 +3,16 @@ use crate::sdk;
 use std::path::PathBuf;
 
 pub fn shell(sdk_path: &std::path::Path, serial: &str, cmd: &str) -> Result<String, String> {
-    let out = crate::emulator::adb(sdk_path, &["-s", serial, "shell", cmd], 60)?;
+    shell_with_timeout(sdk_path, serial, cmd, 60)
+}
+
+pub fn shell_with_timeout(
+    sdk_path: &std::path::Path,
+    serial: &str,
+    cmd: &str,
+    secs: u64,
+) -> Result<String, String> {
+    let out = crate::emulator::adb(sdk_path, &["-s", serial, "shell", cmd], secs)?;
     Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
