@@ -6,9 +6,9 @@ if (tag !== "v" + version)
   throw new Error("Release tag and package version differ");
 const platforms = {};
 for (const [key, name] of Object.entries({
-  "darwin-aarch64": "Enmulator.app.tar.gz",
-  "linux-x86_64": "enmulator_amd64.AppImage",
-  "windows-x86_64": "Enmulator_x64_en-US.msi",
+  "darwin-aarch64": "PhoneFleet.app.tar.gz",
+  "linux-x86_64": "phonefleet_amd64.AppImage",
+  "windows-x86_64": "PhoneFleet_x64_en-US.msi",
 })) {
   const signature = readFileSync("packages/" + name + ".sig", "utf8").trim();
   if (!signature) throw new Error("Missing signature for " + key);

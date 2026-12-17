@@ -1,12 +1,12 @@
-# Contributing to Enmulator
+# Contributing to PhoneFleet
 
-Thanks for your interest in contributing. Enmulator is a cross-platform Android emulator manager built with Tauri 2 + Rust + React, licensed under GPLv3.
+Thanks for your interest in contributing. PhoneFleet is a cross-platform Android emulator manager built with Tauri 2 + Rust + React, licensed under GPLv3.
 
 ## Getting Started
 
 ```bash
-git clone https://github.com/engnzdl/enmulator.git
-cd enmulator
+git clone https://github.com/seankrux/phonefleet.git
+cd phonefleet
 npm install
 ```
 
@@ -35,7 +35,7 @@ npm run tauri dev
 ## Project Structure
 
 ```
-enmulator/
+phonefleet/
 ├── src/                    # React frontend (TypeScript)
 │   ├── App.tsx             # Main layout, state management
 │   ├── App.css             # Global styles (dark theme)

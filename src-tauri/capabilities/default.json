@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Default capabilities for Enmulator",
+  "description": "Default capabilities for PhoneFleet",
   "windows": ["main"],
   "permissions": [
     "core:default",

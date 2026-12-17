@@ -359,6 +359,15 @@ body {
   color: var(--text-muted);
 }
 
+.device-account {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── Status Indicators ── */
 
 .status-dot {

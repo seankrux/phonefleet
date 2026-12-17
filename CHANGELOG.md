@@ -1,13 +1,13 @@
 # Changelog
 
-All notable changes to Enmulator.
+All notable changes to PhoneFleet.
 
 ## 1.0.0 — 2026-12-14
 
 - Import legacy devices into a locked SQLite library. Preserve the original file and report migration failures.
 - Share lifecycle operations across desktop, batch and REST. Track boot readiness, reconnect AVDs and reuse free ports.
 - Add recoverable deletes, archives, automatic backups, snapshots, hardware controls and SDK package management.
-- Detect unpacked Android tools and offer one-click SDK layout repair in New device and Workspace. Keep device profiles visible when SDK setup fails ([#10](https://github.com/engnzdl/enmulator/issues/10)).
+- Detect unpacked Android tools and offer one-click SDK layout repair in New device and Workspace. Keep device profiles visible when SDK setup fails ([#10](https://github.com/seankrux/phonefleet/issues/10)).
 - Add grid previews, device input, terminal, logs, recording, captures, favorites, tags and search.
 - Add English and Turkish controls, themes, keyboard shortcuts, tray support and optional signed updates.
 - Document REST routes in OpenAPI and stream device states over SSE. Add Rust, browser and native smoke tests.

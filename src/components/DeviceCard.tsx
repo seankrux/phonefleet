@@ -15,6 +15,7 @@ export interface Device {
 
 interface Props {
   device: Device;
+  account?: string;
   onStart: (id: string) => void;
   onStop: (id: string) => void;
   onDelete: (id: string) => void;
@@ -29,6 +30,7 @@ interface Props {
 
 export default function DeviceCard({
   device,
+  account,
   onStart,
   onStop,
   onDelete,
@@ -143,6 +145,7 @@ export default function DeviceCard({
               <span className="drop-hint"> — Drop APK to install</span>
             )}
           </div>
+          {account && <div className="device-account">{account}</div>}
         </div>
       </div>
 

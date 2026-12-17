@@ -12,12 +12,12 @@ use tauri::{menu::MenuBuilder, tray::TrayIconBuilder, Manager};
 use tauri_plugin_updater::UpdaterExt;
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let menu = MenuBuilder::new(app)
-        .text("open", "Open Enmulator")
+        .text("open", "Open PhoneFleet")
         .text("quit", "Quit")
         .build()?;
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("Enmulator")
+        .tooltip("PhoneFleet")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => {
                 if let Some(w) = app.get_webview_window("main") {
@@ -51,12 +51,13 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 #[tauri::command]
 pub async fn upgrade(app: tauri::AppHandle, install: bool) -> Res<String> {
-    let key = option_env!("ENMULATOR_UPDATE_KEY").ok_or("Update signing key missing from build")?;
+    let key =
+        option_env!("PHONEFLEET_UPDATE_KEY").ok_or("Update signing key missing from build")?;
     let updater = app
         .updater_builder()
         .pubkey(key)
         .endpoints(vec![
-            "https://github.com/engnzdl/enmulator/releases/latest/download/latest.json"
+            "https://github.com/seankrux/phonefleet/releases/latest/download/latest.json"
                 .parse()
                 .map_err(error)?,
         ])
@@ -119,7 +120,7 @@ fn run(s: &AppState, op: &str, id: &str, v: V) -> Res<V> {
         "info" => {
             let sdk = s.sdk().unwrap_or_default();
             return Ok(
-                json!({"abi":config::native_abi(),"api":api_server::running(),"adb":sdk::get_adb_path(&sdk).is_file(),"repairTools":sdk::can_repair_tools(&sdk),"sdk":sdk::check_sdk_tools(&sdk).is_ok(),"emulator":sdk::get_emulator_path(&sdk).is_file(),"free":fs2::available_space(&store.devices_dir).map_err(error)?,"library":store.devices_dir,"signed":option_env!("ENMULATOR_UPDATE_KEY").is_some_and(|k|!k.trim().is_empty())}),
+                json!({"abi":config::native_abi(),"api":api_server::running(),"adb":sdk::get_adb_path(&sdk).is_file(),"repairTools":sdk::can_repair_tools(&sdk),"sdk":sdk::check_sdk_tools(&sdk).is_ok(),"emulator":sdk::get_emulator_path(&sdk).is_file(),"free":fs2::available_space(&store.devices_dir).map_err(error)?,"library":store.devices_dir,"signed":option_env!("PHONEFLEET_UPDATE_KEY").is_some_and(|k|!k.trim().is_empty())}),
             );
         }
         "gallery" => {

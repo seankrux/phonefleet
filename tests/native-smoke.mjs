@@ -8,7 +8,7 @@ import { createServer } from "node:net";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-const home = await mkdtemp(join(tmpdir(), "enmulator-smoke-"));
+const home = await mkdtemp(join(tmpdir(), "phonefleet-smoke-"));
 const token = randomBytes(32).toString("hex");
 const server = createServer();
 server.listen(0, "127.0.0.1");
@@ -33,11 +33,11 @@ await writeFile(
 import { resolve } from "node:path";
 const binary = resolve(
   process.argv[2] ??
-    "src-tauri/target/release/bundle/macos/Enmulator.app/Contents/MacOS/enmulator",
+    "src-tauri/target/release/bundle/macos/PhoneFleet.app/Contents/MacOS/phonefleet",
 );
 const proc = spawn(binary, [], {
   cwd: home,
-  env: { ...process.env, ENMULATOR_HOME: home },
+  env: { ...process.env, PHONEFLEET_HOME: home },
   stdio: "inherit",
 });
 const closed = once(proc, "close");

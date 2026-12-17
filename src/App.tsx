@@ -159,6 +159,8 @@ export default function App() {
         [
           d.display_name,
           d.fingerprint_profile,
+          pref[d.id]?.account,
+          pref[d.id]?.account_notes,
           pref[d.id]?.group,
           pref[d.id]?.tags,
         ]
@@ -295,7 +297,7 @@ export default function App() {
       <header className="app-header">
         <div className="app-header-brand">
           <img src="/icon-32.png" alt="" className="app-header-logo" />
-          <h1>Enmulator</h1>
+          <h1>PhoneFleet</h1>
           <small>1.0</small>
         </div>
         <div className="tools nav">
@@ -420,6 +422,7 @@ export default function App() {
                     display_name:
                       (pref[d.id]?.favorite ? "★ " : "") + d.display_name,
                   }}
+                  account={pref[d.id]?.account}
                   onStart={handleStart}
                   onStop={handleStop}
                   onDelete={handleDelete}

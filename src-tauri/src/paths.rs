@@ -1,29 +1,29 @@
 use std::path::PathBuf;
 
 /// Base config directory:
-///   macOS  — ~/Library/Application Support/enmulator
-///   Linux  — ~/.config/enmulator
-///   Windows — %APPDATA%\enmulator
+///   macOS  — ~/Library/Application Support/phonefleet
+///   Linux  — ~/.config/phonefleet
+///   Windows — %APPDATA%\phonefleet
 pub fn config_dir() -> PathBuf {
-    if let Some(p) = std::env::var_os("ENMULATOR_HOME") {
+    if let Some(p) = std::env::var_os("PHONEFLEET_HOME") {
         return PathBuf::from(p);
     }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("enmulator")
+        .join("phonefleet")
 }
 
 /// Base data directory:
-///   macOS  — ~/Library/Application Support/enmulator
-///   Linux  — ~/.local/share/enmulator
-///   Windows — %LOCALAPPDATA%\enmulator
+///   macOS  — ~/Library/Application Support/phonefleet
+///   Linux  — ~/.local/share/phonefleet
+///   Windows — %LOCALAPPDATA%\phonefleet
 pub fn data_dir() -> PathBuf {
-    if let Some(p) = std::env::var_os("ENMULATOR_HOME") {
+    if let Some(p) = std::env::var_os("PHONEFLEET_HOME") {
         return PathBuf::from(p);
     }
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("enmulator")
+        .join("phonefleet")
 }
 
 pub fn config_file() -> PathBuf {
@@ -67,7 +67,7 @@ pub fn resource_dir() -> Option<PathBuf> {
 
     #[cfg(target_os = "linux")]
     {
-        let bundled = exe_dir.join("../lib/enmulator");
+        let bundled = exe_dir.join("../lib/phonefleet");
         if bundled.is_dir() {
             return Some(bundled);
         }

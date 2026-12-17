@@ -1,7 +1,7 @@
 [package]
-name = "enmulator"
+name = "phonefleet"
 version = "1.0.0"
-description = "Android Emulator Manager"
+description = "Multi-phone Android emulator controller"
 authors = []
 edition = "2021"
 

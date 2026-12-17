@@ -36,6 +36,36 @@ pub struct AdbRequest {
     pub cmd: String,
 }
 
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum InputRequest {
+    Tap {
+        x: i32,
+        y: i32,
+    },
+    Swipe {
+        x1: i32,
+        y1: i32,
+        x2: i32,
+        y2: i32,
+        #[serde(default = "default_swipe_duration")]
+        duration_ms: u32,
+    },
+    Text {
+        text: String,
+    },
+    Key {
+        key: String,
+    },
+    OpenUrl {
+        url: String,
+    },
+}
+
+fn default_swipe_duration() -> u32 {
+    300
+}
+
 #[derive(Serialize)]
 struct ApiError {
     success: bool,
@@ -79,6 +109,40 @@ async fn dispatch(
 async fn list_devices(state: web::Data<AppState>) -> HttpResponse {
     match state.device_store.list() {
         Ok(devices) => ok_json(devices),
+        Err(e) => err(&e),
+    }
+}
+async fn get_device(state: web::Data<AppState>, path: web::Path<String>) -> HttpResponse {
+    match state.device_store.get(&path.into_inner()) {
+        Some(device) => ok_json(device),
+        None => not_found("Device not found"),
+    }
+}
+async fn get_preferences(state: web::Data<AppState>, path: web::Path<String>) -> HttpResponse {
+    let id = path.into_inner();
+    if state.device_store.get(&id).is_none() {
+        return not_found("Device not found");
+    }
+    match state.device_store.preferences(&id, None) {
+        Ok(prefs) => ok_json(prefs),
+        Err(e) => err(&e),
+    }
+}
+async fn put_preferences(
+    state: web::Data<AppState>,
+    path: web::Path<String>,
+    body: web::Json<Value>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    if state.device_store.get(&id).is_none() {
+        return not_found("Device not found");
+    }
+    let prefs = body.into_inner();
+    if !prefs.is_object() {
+        return err("Preferences must be a JSON object");
+    }
+    match state.device_store.preferences(&id, Some(prefs)) {
+        Ok(prefs) => ok_json(prefs),
         Err(e) => err(&e),
     }
 }
@@ -150,6 +214,73 @@ async fn adb_shell(
     }
     let serial = format!("emulator-{}", dev.port);
     match adb_bridge::shell(&sdk_path, &serial, &body.cmd) {
+        Ok(output) => ok_json(serde_json::json!({ "output": output })),
+        Err(e) => err(&e),
+    }
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+pub(crate) fn input_command(body: &InputRequest) -> Result<String, String> {
+    match body {
+        InputRequest::Tap { x, y } if *x >= 0 && *y >= 0 => Ok(format!("input tap {} {}", x, y)),
+        InputRequest::Swipe {
+            x1,
+            y1,
+            x2,
+            y2,
+            duration_ms,
+        } if *x1 >= 0 && *y1 >= 0 && *x2 >= 0 && *y2 >= 0 && *duration_ms <= 60_000 => Ok(format!(
+            "input swipe {} {} {} {} {}",
+            x1, y1, x2, y2, duration_ms
+        )),
+        InputRequest::Text { text } if text.len() <= 4096 => {
+            let escaped = text.replace(' ', "%s");
+            Ok(format!("input text {}", shell_quote(&escaped)))
+        }
+        InputRequest::Key { key }
+            if !key.is_empty()
+                && key.len() <= 64
+                && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
+        {
+            Ok(format!("input keyevent {}", key))
+        }
+        InputRequest::OpenUrl { url }
+            if (url.starts_with("https://") || url.starts_with("http://"))
+                && url.len() <= 2048
+                && !url.chars().any(char::is_whitespace) =>
+        {
+            Ok(format!(
+                "am start -a android.intent.action.VIEW -d {}",
+                shell_quote(url)
+            ))
+        }
+        _ => Err("Invalid input action".into()),
+    }
+}
+
+// POST /api/devices/{id}/input — structured input for agents
+async fn device_input(
+    state: web::Data<AppState>,
+    path: web::Path<String>,
+    body: web::Json<InputRequest>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    let sdk_path = match sdk_path_of(&state) {
+        Ok(p) => p,
+        Err(e) => return err(&e),
+    };
+    let serial = match resolve_serial(&state, &id) {
+        Ok(s) => s,
+        Err(e) => return err(&e),
+    };
+    let cmd = match input_command(&body) {
+        Ok(cmd) => cmd,
+        Err(e) => return err(&e),
+    };
+    match adb_bridge::shell(&sdk_path, &serial, &cmd) {
         Ok(output) => ok_json(serde_json::json!({ "output": output })),
         Err(e) => err(&e),
     }
@@ -460,9 +591,11 @@ pub(crate) fn configure_routes(cfg: &mut web::ServiceConfig) {
             .route("/devices", web::get().to(list_devices))
             .route("/devices/{id}/start", web::post().to(start_device))
             .route("/devices/{id}/stop", web::post().to(stop_device))
+            .route("/devices/{id}", web::get().to(get_device))
             .route("/devices/{id}", web::delete().to(delete_device))
             .route("/devices/{id}/clone", web::post().to(clone_device))
             .route("/devices/{id}/adb", web::post().to(adb_shell))
+            .route("/devices/{id}/input", web::post().to(device_input))
             .route("/devices/{id}/logcat", web::get().to(logcat_stream))
             .route("/devices/{id}/identity", web::post().to(apply_identity))
             .route("/devices/{id}/install", web::post().to(install_apk))
@@ -472,6 +605,12 @@ pub(crate) fn configure_routes(cfg: &mut web::ServiceConfig) {
             .route("/devices/{id}/screenshot", web::get().to(screenshot))
             .route("/devices/{id}/record/start", web::post().to(record_start))
             .route("/devices/{id}/record/stop", web::post().to(record_stop))
+            .service(
+                web::resource("/devices/{id}/preferences")
+                    .route(web::get().to(get_preferences))
+                    .route(web::put().to(put_preferences))
+                    .route(web::patch().to(put_preferences)),
+            )
             .route("/profiles", web::get().to(list_profiles)),
     );
 }

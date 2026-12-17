@@ -319,6 +319,17 @@ async fn rest_contract() {
     let auth = |r: test::TestRequest| r.insert_header(("x-api-token", "test-only")).to_request();
     let data: Value = test::call_and_read_body_json(&app, auth(get())).await;
     assert_eq!(data[0]["id"], "alpha");
+    let one = test::TestRequest::get().uri("/api/devices/alpha");
+    let data: Value = test::call_and_read_body_json(&app, auth(one)).await;
+    assert_eq!(data["display_name"], "Alpha");
+    let prefs = test::TestRequest::put()
+        .uri("/api/devices/alpha/preferences")
+        .set_json(json!({"account":"gmail-01","account_notes":"Bitwarden label"}));
+    let prefs: Value = test::call_and_read_body_json(&app, auth(prefs)).await;
+    assert_eq!(prefs["account"], "gmail-01");
+    let prefs = test::TestRequest::get().uri("/api/devices/alpha/preferences");
+    let prefs: Value = test::call_and_read_body_json(&app, auth(prefs)).await;
+    assert_eq!(prefs["account_notes"], "Bitwarden label");
     let create = test::TestRequest::post()
         .uri("/api/devices")
         .set_json(json!({"name":"Alpha"}));
@@ -331,7 +342,32 @@ async fn rest_contract() {
     )
     .await;
     assert_eq!(spec["info"]["version"], env!("CARGO_PKG_VERSION"));
+    assert!(spec["paths"]["/devices/{id}/input"].is_object());
     *api_server::API_TOKEN.lock().unwrap() = None;
+}
+
+#[test]
+fn structured_input_commands_are_sanitized() {
+    use crate::api_server::{input_command, InputRequest};
+    assert_eq!(
+        input_command(&InputRequest::Tap { x: 1, y: 2 }).unwrap(),
+        "input tap 1 2"
+    );
+    assert_eq!(
+        input_command(&InputRequest::Text {
+            text: "hello world".into()
+        })
+        .unwrap(),
+        "input text 'hello%sworld'"
+    );
+    assert!(input_command(&InputRequest::Key {
+        key: "ENTER;rm -rf /".into()
+    })
+    .is_err());
+    assert!(input_command(&InputRequest::OpenUrl {
+        url: "javascript:alert(1)".into()
+    })
+    .is_err());
 }
 
 #[cfg(unix)]

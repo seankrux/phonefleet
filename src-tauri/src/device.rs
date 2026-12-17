@@ -73,7 +73,7 @@ impl DeviceStore {
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(error)?;
         if version > 1 {
-            return Err("Library requires newer Enmulator".into());
+            return Err("Library requires newer PhoneFleet".into());
         }
         if version == 0 {
             let tx = db.transaction().map_err(error)?;

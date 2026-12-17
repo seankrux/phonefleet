@@ -74,7 +74,7 @@ jobs:
           npm test
 
       - name: Enable signed updater artifacts
-        if: vars.ENMULATOR_UPDATE_KEY != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+        if: vars.PHONEFLEET_UPDATE_KEY != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
         run: node -e "const fs=require('fs'),p='src-tauri/tauri.conf.json',c=JSON.parse(fs.readFileSync(p));c.bundle.createUpdaterArtifacts=true;fs.writeFileSync(p,JSON.stringify(c))"
 
       - name: Build Tauri app
@@ -84,14 +84,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ENMULATOR_UPDATE_KEY: ${{ vars.ENMULATOR_UPDATE_KEY }}
+          PHONEFLEET_UPDATE_KEY: ${{ vars.PHONEFLEET_UPDATE_KEY }}
         with:
           args: --target ${{ matrix.target }}
 
       - name: Rename artifacts to stable names
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         env:
-          UPDATE_KEY: ${{ vars.ENMULATOR_UPDATE_KEY }}
+          UPDATE_KEY: ${{ vars.PHONEFLEET_UPDATE_KEY }}
         shell: bash
         run: |
           set -e
@@ -99,19 +99,19 @@ jobs:
           OUT="$BUNDLE/out"
           mkdir -p "$OUT"
           # macOS
-          ls "$BUNDLE"/dmg/*.dmg >/dev/null 2>&1 && cp "$BUNDLE"/dmg/*.dmg "$OUT/Enmulator_aarch64.dmg"
+          ls "$BUNDLE"/dmg/*.dmg >/dev/null 2>&1 && cp "$BUNDLE"/dmg/*.dmg "$OUT/PhoneFleet_aarch64.dmg"
           # Windows
-          ls "$BUNDLE"/msi/*.msi >/dev/null 2>&1 && cp "$BUNDLE"/msi/*.msi "$OUT/Enmulator_x64_en-US.msi"
+          ls "$BUNDLE"/msi/*.msi >/dev/null 2>&1 && cp "$BUNDLE"/msi/*.msi "$OUT/PhoneFleet_x64_en-US.msi"
           # Linux
-          ls "$BUNDLE"/deb/*.deb >/dev/null 2>&1 && cp "$BUNDLE"/deb/*.deb "$OUT/enmulator_amd64.deb"
-          ls "$BUNDLE"/appimage/*.AppImage >/dev/null 2>&1 && cp "$BUNDLE"/appimage/*.AppImage "$OUT/enmulator_amd64.AppImage"
+          ls "$BUNDLE"/deb/*.deb >/dev/null 2>&1 && cp "$BUNDLE"/deb/*.deb "$OUT/phonefleet_amd64.deb"
+          ls "$BUNDLE"/appimage/*.AppImage >/dev/null 2>&1 && cp "$BUNDLE"/appimage/*.AppImage "$OUT/phonefleet_amd64.AppImage"
           if [[ -n "$UPDATE_KEY" ]]; then
             case "$RUNNER_OS" in
               macOS)
-                cp "$BUNDLE"/macos/*.app.tar.gz "$OUT/Enmulator.app.tar.gz"
-                cp "$BUNDLE"/macos/*.app.tar.gz.sig "$OUT/Enmulator.app.tar.gz.sig" ;;
-              Windows) cp "$BUNDLE"/msi/*.msi.sig "$OUT/Enmulator_x64_en-US.msi.sig" ;;
-              Linux) cp "$BUNDLE"/appimage/*.AppImage.sig "$OUT/enmulator_amd64.AppImage.sig" ;;
+                cp "$BUNDLE"/macos/*.app.tar.gz "$OUT/PhoneFleet.app.tar.gz"
+                cp "$BUNDLE"/macos/*.app.tar.gz.sig "$OUT/PhoneFleet.app.tar.gz.sig" ;;
+              Windows) cp "$BUNDLE"/msi/*.msi.sig "$OUT/PhoneFleet_x64_en-US.msi.sig" ;;
+              Linux) cp "$BUNDLE"/appimage/*.AppImage.sig "$OUT/phonefleet_amd64.AppImage.sig" ;;
             esac
           fi
           cd "$OUT"
@@ -141,7 +141,7 @@ jobs:
         working-directory: packages
         run: sha256sum -c *.sha256
       - name: Build update manifest
-        if: vars.ENMULATOR_UPDATE_KEY != ''
+        if: vars.PHONEFLEET_UPDATE_KEY != ''
         run: node .github/updates.mjs
       - uses: softprops/action-gh-release@v3
         with:

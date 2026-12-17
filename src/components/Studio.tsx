@@ -350,15 +350,25 @@ export function Manage({
   return (
     <section className="desk">
       <div className="tools">
-        {(["name", "group", "tags"] as const).map((k, i) => (
-          <label key={k}>
-            {[t("Name", "İsim"), t("Group", "Grup"), t("Tags", "Etiketler")][i]}
-            <input
-              value={form[k] || ""}
-              onChange={(e) => set({ ...form, [k]: e.target.value })}
-            />
-          </label>
-        ))}
+        {(["name", "account", "account_notes", "group", "tags"] as const).map(
+          (k, i) => (
+            <label key={k}>
+              {
+                [
+                  t("Name", "İsim"),
+                  t("Account", "Hesap"),
+                  t("Account notes", "Hesap notları"),
+                  t("Group", "Grup"),
+                  t("Tags", "Etiketler"),
+                ][i]
+              }
+              <input
+                value={form[k] || ""}
+                onChange={(e) => set({ ...form, [k]: e.target.value })}
+              />
+            </label>
+          ),
+        )}
         <button
           title="Favorite"
           className={form.favorite ? "active" : ""}

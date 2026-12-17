@@ -1,7 +1,7 @@
 {
-  "productName": "Enmulator",
+  "productName": "PhoneFleet",
   "version": "1.0.0",
-  "identifier": "com.enmulator.manager",
+  "identifier": "com.seankrux.phonefleet",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Enmulator",
+        "title": "PhoneFleet",
         "width": 1180,
         "minWidth": 930,
         "minHeight": 640,
@@ -39,8 +39,8 @@
       "icons/icon.ico"
     ],
     "category": "DeveloperTool",
-    "shortDescription": "Cross-platform Android Emulator Manager",
-    "longDescription": "Create, manage & spoof Android Virtual Devices with 66 pre-loaded device profiles. Built with Tauri 2 + React + Rust.",
+    "shortDescription": "Multi-phone Android emulator controller",
+    "longDescription": "Create, manage and control multiple isolated Android Virtual Devices with an agent-ready automation API. Built with Tauri 2 + React + Rust.",
     "macOS": {
       "minimumSystemVersion": "12.0"
     },

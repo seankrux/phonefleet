@@ -1446,7 +1446,7 @@ fn main() {
                 use tauri_plugin_dialog::DialogExt;
                 app.dialog()
                     .message(msg)
-                    .title("Enmulator library error")
+                    .title("PhoneFleet library error")
                     .blocking_show();
                 app.handle().exit(1);
                 Ok(())

@@ -10,6 +10,8 @@ export const message = (value: unknown) =>
   window.dispatchEvent(new CustomEvent("feedback", { detail: String(value) }));
 export type Preferences = {
   name?: string;
+  account?: string;
+  account_notes?: string;
   group?: string;
   tags?: string;
   favorite?: boolean;
