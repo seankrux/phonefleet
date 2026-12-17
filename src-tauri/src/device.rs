@@ -43,6 +43,11 @@ pub struct DeviceStore {
     pub devices_dir: PathBuf,
     _lock: fs::File,
 }
+impl Drop for DeviceStore {
+    fn drop(&mut self) {
+        let _ = self._lock.unlock();
+    }
+}
 pub fn valid(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 120
