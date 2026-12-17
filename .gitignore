@@ -1,0 +1,30 @@
+node_modules/
+src-tauri/target/
+dist/
+devices/
+config.json
+docs/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Build artifacts
+*.dmg
+*.msi
+*.AppImage
+*.deb
+*.rpm
+.test-results/
+src-tauri/gen/schemas/linux-schema.json

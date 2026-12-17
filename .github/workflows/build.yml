@@ -1,0 +1,149 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+          components: rustfmt, clippy
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libfuse2
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Rust quality gates
+        working-directory: src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+
+      - name: Browser smoke tests
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Enable signed updater artifacts
+        if: vars.PHONEFLEET_UPDATE_KEY != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+        run: node -e "const fs=require('fs'),p='src-tauri/tauri.conf.json',c=JSON.parse(fs.readFileSync(p));c.bundle.createUpdaterArtifacts=true;fs.writeFileSync(p,JSON.stringify(c))"
+
+      - name: Build Tauri app
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PHONEFLEET_UPDATE_KEY: ${{ vars.PHONEFLEET_UPDATE_KEY }}
+        with:
+          args: --target ${{ matrix.target }}
+
+      - name: Rename artifacts to stable names
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          UPDATE_KEY: ${{ vars.PHONEFLEET_UPDATE_KEY }}
+        shell: bash
+        run: |
+          set -e
+          BUNDLE="src-tauri/target/${{ matrix.target }}/release/bundle"
+          OUT="$BUNDLE/out"
+          mkdir -p "$OUT"
+          # macOS
+          ls "$BUNDLE"/dmg/*.dmg >/dev/null 2>&1 && cp "$BUNDLE"/dmg/*.dmg "$OUT/PhoneFleet_aarch64.dmg"
+          # Windows
+          ls "$BUNDLE"/msi/*.msi >/dev/null 2>&1 && cp "$BUNDLE"/msi/*.msi "$OUT/PhoneFleet_x64_en-US.msi"
+          # Linux
+          ls "$BUNDLE"/deb/*.deb >/dev/null 2>&1 && cp "$BUNDLE"/deb/*.deb "$OUT/phonefleet_amd64.deb"
+          ls "$BUNDLE"/appimage/*.AppImage >/dev/null 2>&1 && cp "$BUNDLE"/appimage/*.AppImage "$OUT/phonefleet_amd64.AppImage"
+          if [[ -n "$UPDATE_KEY" ]]; then
+            case "$RUNNER_OS" in
+              macOS)
+                cp "$BUNDLE"/macos/*.app.tar.gz "$OUT/PhoneFleet.app.tar.gz"
+                cp "$BUNDLE"/macos/*.app.tar.gz.sig "$OUT/PhoneFleet.app.tar.gz.sig" ;;
+              Windows) cp "$BUNDLE"/msi/*.msi.sig "$OUT/PhoneFleet_x64_en-US.msi.sig" ;;
+              Linux) cp "$BUNDLE"/appimage/*.AppImage.sig "$OUT/phonefleet_amd64.AppImage.sig" ;;
+            esac
+          fi
+          cd "$OUT"
+          node -e "const fs=require('fs'),crypto=require('crypto'),files=fs.readdirSync('.'); if(!files.length)process.exit(1); for(const f of files)fs.writeFileSync(f+'.sha256',crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')+'  '+f+'\n')"
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        with:
+          name: bundle-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/out/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: packages
+      - name: Verify checksums
+        working-directory: packages
+        run: sha256sum -c *.sha256
+      - name: Build update manifest
+        if: vars.PHONEFLEET_UPDATE_KEY != ''
+        run: node .github/updates.mjs
+      - uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: packages/*
